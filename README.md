@@ -15,7 +15,9 @@ Stop staring at your buff bar. **Sealkeeper: Forever** is a Paladin addon built 
   - Rows turn green when the player has your Blessing, red when they don't, and grey with an **"(offline)"** or **"(out of range)"** label when you can't reach them.
   - **Click a row to cast a Blessing on that member directly** — plain click = Blessing of Kings, Ctrl-click = Might, Shift-click = Wisdom by default, and each one is reassignable in the settings panel. No targeting, no macros to set up yourself, and it never misfires onto your current target or yourself.
   - Drag it anywhere, or right-click for a quick menu: resize, lock the window in place, toggle minimal look, hide it, or jump to the full settings panel.
-  - Optional minimal look — hide the title and close button, just the icons and rows (that's the look in the screenshot above).
+  - Optional minimal look — hide the title and close button, just the icons and rows:
+
+    ![Sealkeeper status window, minimal look](docs/status-window-minimal.png)
 - **Combat-aware tracking (since v1.5)** — casting your Seal, Righteous Fury, Aura, or a Blessing on a party member now marks it as up the instant the cast succeeds, instead of waiting for a buff scan the client blocks for the rest of the fight. Your Seal gets its own 30-second re-cast reminder, and Righteous Fury its real 30-minute one, so even when you can't confirm the exact state mid-combat, you'll still be told to refresh in time.
 - **Partial pause in battlegrounds and arenas (since v1.6)** — party Blessing tracking pauses there, since it genuinely needs aura reads on other people that stay hidden the whole match. Your own Seal, Righteous Fury and Aura keep tracking and alerting exactly like in combat, and the window shrinks to fit when there's no party list to show.
 - **Fully configurable** — pick from eight built-in alert sounds, set per-alert volume, colors, text size, and messages for every alert, all from an in-game settings panel (slash commands work too, if you prefer those).
