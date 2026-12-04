@@ -7,6 +7,17 @@
 - **Another paladin's Aura reaching you no longer marks your Aura as up** through the combat-safe tracking either. It now only reacts to your own Aura.
 - **Casting a Blessing from your action bar on someone outside your party no longer marks *you* as buffed.**
 - **The Aura badge no longer switches to Devotion Aura when you enter a battleground.** The empty buff read right after the loading screen wiped your real Aura's icon, and the BG keeps buff data hidden afterwards, so the window fell back to its default icon. The icon is now kept through the loading screen, and the window falls back to the last real icon it saw, not a generic one.
+- The status window no longer risks a Lua error in the first moment after a fresh install, before saved settings exist.
+
+### Changed
+- **Refreshed status window frame.** A solid dark slate background with a thin 1px border and a hairline under the title, instead of the see-through tooltip background with its thick border.
+- **Bigger icons in one row.** The Seal icon is larger and sits in the middle, with Righteous Fury to its left and Aura to its right, instead of small badges under a small Seal. The icons now fill the window's width.
+- **Even, crisp icon borders.** Borders are drawn as one piece and sized in real screen pixels, so all four sides match at any UI scale (before, the corners looked torn and some sides were thicker).
+- **Slightly rounded corners** on the Seal, Righteous Fury and Aura icons (including the Seal's countdown sweep) and on the window itself.
+
+### Under the hood
+- The code is split into small files by job (settings, sounds, aura reading, alerts, party watch, your own buffs, BG pause, events, slash commands, popups, options, status window) instead of two large files. The files share one private table, so the addon no longer puts dozens of `PaladinSealAlert_*` functions into the global namespace. Only the saved settings, the slash command and the addon menu button stay global.
+- Repeated code was folded into shared helpers. Behavior is unchanged: the old and new code were run side by side through the same scripted session (login, casts, combat, battleground, death, every slash command) and produced identical results.
 
 ## v1.6.0
 

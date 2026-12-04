@@ -10,14 +10,12 @@ Stop staring at your buff bar. **Sealkeeper: Forever** is a Paladin addon built 
 
 - **Seal / Righteous Fury / Aura alerts** — a popup banner and/or sound the instant one of these drops off, with an optional early warning a few seconds before it expires. Never get caught with a dead Seal mid-pull again.
 - **Party Blessing tracking** — tracks whether *your* Blessing specifically (not just "a" Blessing from any paladin) is up on each party member, so you always know who still needs a buff.
-- **Movable status window** — a small always-on panel: your Seal front and center as a larger icon with a cooldown-style sweep for its re-cast reminder, Righteous Fury and Aura as small badges underneath (icons by default, switchable to plain text), each bordered green or red depending on status, plus one row per party member:
+- **Movable status window** — a small always-on panel with a dark slate frame: your Seal front and center as the largest icon with a cooldown-style sweep for its re-cast reminder, Righteous Fury to its left and Aura to its right (icons by default, switchable to plain text), each bordered green or red depending on status, plus one row per party member:
   - **Your own Blessing icon on the left** of the name, **another paladin's Blessing icon on the right** — at a glance you can tell if someone's covered, and by whom.
   - Rows turn green when the player has your Blessing, red when they don't, and grey with an **"(offline)"** or **"(out of range)"** label when you can't reach them.
   - **Click a row to cast a Blessing on that member directly** — plain click = Blessing of Kings, Ctrl-click = Might, Shift-click = Wisdom by default, and each one is reassignable in the settings panel. No targeting, no macros to set up yourself, and it never misfires onto your current target or yourself.
   - Drag it anywhere, or right-click for a quick menu: resize, lock the window in place, toggle minimal look, hide it, or jump to the full settings panel.
-  - Optional minimal look — hide the title and close button, just the badges and rows:
-
-    ![Minimal look](docs/status-window-minimal.png)
+  - Optional minimal look — hide the title and close button, just the icons and rows (that's the look in the screenshot above).
 - **Combat-aware tracking (since v1.5)** — casting your Seal, Righteous Fury, Aura, or a Blessing on a party member now marks it as up the instant the cast succeeds, instead of waiting for a buff scan the client blocks for the rest of the fight. Your Seal gets its own 30-second re-cast reminder, and Righteous Fury its real 30-minute one, so even when you can't confirm the exact state mid-combat, you'll still be told to refresh in time.
 - **Partial pause in battlegrounds and arenas (since v1.6)** — party Blessing tracking pauses there, since it genuinely needs aura reads on other people that stay hidden the whole match. Your own Seal, Righteous Fury and Aura keep tracking and alerting exactly like in combat, and the window shrinks to fit when there's no party list to show.
 - **Fully configurable** — pick from eight built-in alert sounds, set per-alert volume, colors, text size, and messages for every alert, all from an in-game settings panel (slash commands work too, if you prefer those).

@@ -13,5 +13,21 @@
 ## AddonCompartmentFuncOnLeave: PaladinSealAlert_OnAddonCompartmentLeave
 ## SavedVariables: PaladinSealAlertDB
 
-Core.lua
-UI.lua
+Core\Config.lua
+Core\Util.lua
+Core\Sound.lua
+Core\Auras.lua
+Core\Alerts.lua
+Core\Group.lua
+Core\SelfWatches.lua
+Core\PvP.lua
+Core\Snapshot.lua
+Core\Events.lua
+Core\Slash.lua
+
+UI\Common.lua
+UI\Popups.lua
+UI\Options.lua
+UI\StatusWindow.lua
+UI\StatusDisplay.lua
+UI\Compartment.lua
