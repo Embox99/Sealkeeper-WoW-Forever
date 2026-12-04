@@ -329,20 +329,26 @@ local function AurasAreSecret()
     return false
 end
 
--- Did the player cast this aura? sourceUnit alone isn't reliable — after a
--- teleport it can come back empty for your own buffs, which made your
--- Aura/Blessings read as someone else's. isFromPlayerOrPlayerPet is the
--- client's own flag for exactly this question, so it's checked first.
-local function IsAuraFromUnit(aura, sourceUnit)
-    if sourceUnit == "player" and aura.isFromPlayerOrPlayerPet then
-        return true
+-- Did sourceUnit cast this aura? Decided by the aura's caster unit only.
+-- (isFromPlayerOrPlayerPet is NOT "cast by you" — it's "cast by a player
+-- rather than an NPC", true for any other paladin too, which is what made
+-- other people's Auras/Blessings show up as yours.)
+-- unknownCountsAsMine: a missing caster unit counts as yours. Only used for
+-- your own Paladin Aura — a party paladin's aura always names its caster
+-- (party1..4), and one from outside your party doesn't reach you, so on
+-- you a caster-less paladin aura can only be yours (it happens right
+-- after a teleport). Never for Blessings on others, where caster-less means
+-- a stranger outside your group buffed them.
+local function IsAuraFromUnit(aura, sourceUnit, unknownCountsAsMine)
+    if not aura.sourceUnit then
+        return unknownCountsAsMine and true or false
     end
-    return aura.sourceUnit and UnitIsUnit(aura.sourceUnit, sourceUnit) or false
+    return UnitIsUnit(aura.sourceUnit, sourceUnit) and true or false
 end
 
 -- sourceUnit, if given, only matches auras YOU cast — otherwise any
 -- paladin's Blessing on someone reads as "buffed", even if yours fell off.
-local function FindAuraMatching(unit, matcher, sourceUnit)
+local function FindAuraMatching(unit, matcher, sourceUnit, unknownCountsAsMine)
     if not GetAuraData then return nil end
     if AurasAreSecret() then return nil end
 
@@ -351,7 +357,7 @@ local function FindAuraMatching(unit, matcher, sourceUnit)
         local ok, aura = pcall(GetAuraData, unit, index)
         if not ok or not aura then break end
         if MatchesAura(aura.name, matcher) then
-            if not sourceUnit or IsAuraFromUnit(aura, sourceUnit) then
+            if not sourceUnit or IsAuraFromUnit(aura, sourceUnit, unknownCountsAsMine) then
                 return aura
             end
         end
@@ -391,7 +397,7 @@ end
 -- Only YOUR aura counts — otherwise another paladin's Devotion Aura (or a
 -- hunter's Trueshot Aura, which also ends in " Aura") hides that yours is off.
 local function FindActiveAura()
-    return FindAuraMatching("player", AURA_MATCHER, "player")
+    return FindAuraMatching("player", AURA_MATCHER, "player", true)
 end
 
 -- ---------------------------------------------------------------------------
@@ -458,8 +464,12 @@ local function StartLoadingGrace()
     ignoreMissingUntil = GetTime() + LOADING_GRACE_SECONDS
 end
 
+local function IsIgnoringMissingAuras()
+    return loadingScreenActive or GetTime() < ignoreMissingUntil
+end
+
 local function UpdateBuffState(state, aura, warnBeforeSeconds, onWarning, onExpired)
-    if not aura and (loadingScreenActive or GetTime() < ignoreMissingUntil) then
+    if not aura and IsIgnoringMissingAuras() then
         return
     end
     if aura then
@@ -575,14 +585,18 @@ local function ScanGroupBlessings()
                 -- no auras at all, which would read as "Blessing fell off".
                 -- Those are skipped, keeping the last known state.
                 local aura = FindAuraMatching(unit, BLESSING_MATCHER, "player")
-                state.icon = aura and aura.icon or nil
+                -- Same for an empty read right after a loading screen: keep
+                -- this member's last known icons as well as their state.
+                if aura or not IsIgnoringMissingAuras() then
+                    state.icon = aura and aura.icon or nil
 
-                local otherAura = FindAuraMatchingOtherSource(unit, BLESSING_MATCHER, "player")
-                state.otherIcon = otherAura and otherAura.icon or nil
+                    local otherAura = FindAuraMatchingOtherSource(unit, BLESSING_MATCHER, "player")
+                    state.otherIcon = otherAura and otherAura.icon or nil
 
-                UpdateBuffState(state, aura, db.groupWarnBeforeSeconds or db.warnBeforeSeconds,
-                    function() QueueGroupAlert("warning", name) end,
-                    function() QueueGroupAlert("expired", name) end)
+                    UpdateBuffState(state, aura, db.groupWarnBeforeSeconds or db.warnBeforeSeconds,
+                        function() QueueGroupAlert("warning", name) end,
+                        function() QueueGroupAlert("expired", name) end)
+                end
             end
         end
     end
@@ -672,7 +686,7 @@ local SELF_WATCHES = {
       msgExpiredKey = "msgRFExpired", msgWarningKey = "msgRFWarning",
       has = false, signature = nil, warned = false, auraInstanceID = nil,
       recastTimeoutSeconds = 1800, timer = nil, timerStartedAt = nil },
-    { key = "aura", find = FindActiveAura, enabledKey = "enableAuraWatch", matcher = AURA_MATCHER,
+    { key = "aura", find = FindActiveAura, enabledKey = "enableAuraWatch", matcher = AURA_MATCHER, ownOnly = true,
       msgExpiredKey = "msgAuraExpired", msgWarningKey = "msgAuraWarning",
       has = false, signature = nil, warned = false, auraInstanceID = nil },
 }
@@ -759,9 +773,19 @@ local function OnPlayerAuraUpdate(updateInfo)
                 local spellID, auraInstanceID = aura.spellId, aura.auraInstanceID
                 if not IsSecretValue(spellID) and not IsSecretValue(auraInstanceID) then
                     local name = GetSpellNameByID(spellID)
+                    -- Whether you cast it; nil when the caster can't be read
+                    -- (secret in combat). An ownOnly watch (your Aura) skips
+                    -- those — another paladin's Devotion Aura reaching you
+                    -- arrives here too, and must not count as yours. Your own
+                    -- Aura cast is still caught by OnPlayerCastSucceeded.
+                    local isMine = nil
+                    if not IsSecretValue(aura.sourceUnit) then
+                        isMine = IsAuraFromUnit(aura, "player", true)
+                    end
                     if name then
                         for _, watch in ipairs(SELF_WATCHES) do
-                            if (not watch.enabledKey or db[watch.enabledKey]) and MatchesAura(name, watch.matcher) then
+                            if (not watch.enabledKey or db[watch.enabledKey]) and MatchesAura(name, watch.matcher)
+                                and (not watch.ownOnly or isMine == true) then
                                 watch.auraInstanceID = auraInstanceID
                                 watch.has = true
                                 watch.signature = "optimistic:" .. tostring(GetTime())
@@ -840,11 +864,20 @@ local function OnPlayerCastSucceeded(spellID)
 
         -- Otherwise this was cast the normal way (action bar, keybind,
         -- macro). Whoever's currently targeted, if that's you or a party
-        -- member, is who it landed on; with no such target it must have
-        -- been a self-cast.
-        local unit = "player"
-        if UnitExists("target") and (UnitIsUnit("target", "player") or UnitInParty("target")) then
+        -- member, is who it landed on. No target, or one you can't buff
+        -- (an enemy), means it went on you. A friendly target outside your
+        -- party means it landed on them — not on you — so nothing in your
+        -- party changed.
+        local unit
+        local hasTarget = UnitExists("target")
+        local canBuffTarget = hasTarget
+            and SafeUnitCheck(function(u) return UnitCanAssist("player", u) end, "target", true)
+        if not hasTarget or not canBuffTarget then
+            unit = "player"
+        elseif UnitIsUnit("target", "player") or UnitInParty("target") then
             unit = "target"
+        else
+            return
         end
         PaladinSealAlert_OptimisticBlessingCast(unit, GetSpellIconByID(spellID))
     end
@@ -866,6 +899,13 @@ local function ProcessSelfWatch(watch)
     -- identifies "this exact buff" once combat starts and a real scan is
     -- no longer possible (see OnPlayerAuraUpdate below).
     local aura = watch.find()
+    -- An empty read right after a loading screen isn't real (see
+    -- StartLoadingGrace) — keep the last known icon and instance ID too,
+    -- not just the up/down state. Wiping them here is what made a BG show
+    -- the default Devotion Aura icon: the grace read cleared your real
+    -- Aura's icon, and the BG then hides aura data for the rest of the match,
+    -- so no later scan ever put it back.
+    if not aura and IsIgnoringMissingAuras() then return end
     watch.icon = aura and aura.icon or nil
     watch.auraInstanceID = aura and aura.auraInstanceID or nil
 
@@ -1360,13 +1400,23 @@ function PaladinSealAlert_GetStatusSnapshot()
             })
         end
     end
+    -- Remember the last real icon each watch had, and fall back to it while
+    -- the buff is still up but its icon isn't known right now (aura data
+    -- hidden) — instead of the window's generic default (Devotion Aura /
+    -- Seal of Wrath), which looks like a different buff than the one you have.
+    local function DisplayIcon(watch)
+        if not watch then return nil end
+        if watch.icon then watch.lastIcon = watch.icon end
+        return watch.icon or (watch.has and watch.lastIcon) or nil
+    end
+
     return {
         locked = AurasAreSecret(),
         sealUp = sealWatch and sealWatch.has or false,
-        sealIcon = sealWatch and sealWatch.icon or nil,
+        sealIcon = DisplayIcon(sealWatch),
         auraEnabled = PaladinSealAlertDB.enableAuraWatch,
         auraUp = auraWatch and auraWatch.has or false,
-        auraIcon = auraWatch and auraWatch.icon or nil,
+        auraIcon = DisplayIcon(auraWatch),
         rfEnabled = PaladinSealAlertDB.enableRighteousFuryWatch,
         rfUp = rfWatch and rfWatch.has or false,
         members = members,

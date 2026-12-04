@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.6.1
+
+### Fixed
+- **Other paladins' Auras and Blessings no longer show up as yours.** The "cast by you" check used a client flag that actually means "cast by any player", so another paladin's Devotion Aura lit up your Aura badge, and their Blessing on someone turned that row green as if it were yours. Ownership is now decided by who actually cast the buff.
+- **Another paladin's Aura reaching you no longer marks your Aura as up** through the combat-safe tracking either. It now only reacts to your own Aura.
+- **Casting a Blessing from your action bar on someone outside your party no longer marks *you* as buffed.**
+- **The Aura badge no longer switches to Devotion Aura when you enter a battleground.** The empty buff read right after the loading screen wiped your real Aura's icon, and the BG keeps buff data hidden afterwards, so the window fell back to its default icon. The icon is now kept through the loading screen, and the window falls back to the last real icon it saw, not a generic one.
+
 ## v1.6.0
 
 ### Added
